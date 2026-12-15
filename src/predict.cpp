@@ -100,8 +100,14 @@ Prediction DepthPro2::predict(const Image& image, float f_px) {
     pred.width = image.w;
     pred.height = image.h;
 
-    const int pad_w = (-image.w) % (int)cfg.input_multiple;
-    const int pad_h = (-image.h) % (int)cfg.input_multiple;
+    // Round up to a multiple of `mult`. C++'s % truncates toward zero, so
+    // (-dim) % mult goes negative for a dimension that is not already aligned
+    // (e.g. -1080 % 32 == -24), shrinking the image and causing an
+    // out-of-bounds read in the output copy below. (mult - dim % mult) % mult
+    // is always in [0, mult).
+    const int mult = (int)cfg.input_multiple;
+    const int pad_w = (mult - image.w % mult) % mult;
+    const int pad_h = (mult - image.h % mult) % mult;
     const int Wp = image.w + pad_w, Hp = image.h + pad_h;
 
     // Focal length: given, else the FOV estimator on the original frame.

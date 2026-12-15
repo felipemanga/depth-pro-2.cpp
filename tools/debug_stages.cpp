@@ -99,8 +99,9 @@ int main(int argc, char** argv) {
 
     Image img = load_image(image_path);
     if (img.empty()) { std::fprintf(stderr, "image load failed\n"); return 1; }
-    const int pad_w = (-img.w) % (int)cfg.input_multiple;
-    const int pad_h = (-img.h) % (int)cfg.input_multiple;
+    const int mult = (int)cfg.input_multiple;
+    const int pad_w = (mult - img.w % mult) % mult;
+    const int pad_h = (mult - img.h % mult) % mult;
     const int Wp = img.w + pad_w, Hp = img.h + pad_h;
     const int gh = Hp / (int)cfg.patch_size, gw = Wp / (int)cfg.patch_size;
     std::vector<float> x_main = preprocess(img, pad_w, pad_h);
