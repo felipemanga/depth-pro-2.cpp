@@ -1,0 +1,45 @@
+depth-pro-2.cpp
+Copyright 2026 depth-pro-2.cpp contributors
+
+This project includes the following third-party components:
+
+--------------------------------------------------------------------------------
+ml-depth-pro-2 (Apple)
+  Repository: https://github.com/apple-aiml-research/ml-depth-pro-2
+  License: Apple Software License (see LICENSE)
+
+  This project is a C++ port of the Depth Pro 2 inference pipeline.
+  The model architecture, tensor layout and pre-trained weights are derived
+  from ml-depth-pro-2. The weights are additionally governed by the
+  "Apple Machine Learning Research Model License Agreement"
+  (LICENSE_MODEL in the upstream repository): research purposes only.
+
+--------------------------------------------------------------------------------
+timm (pytorch-image-models)
+  Repository: https://github.com/huggingface/pytorch-image-models
+  License: Apache License 2.0
+
+  The DINOv3 backbone architecture (EVA blocks, rotary position embeddings)
+  follows timm's implementation, which this port mirrors.
+
+--------------------------------------------------------------------------------
+depth-anything-v2.cpp
+  Repository: https://github.com/felipemanga/depth-anything-v2.cpp
+  License: Apache License 2.0
+
+  The ggml backend wrapper, graph runner and image I/O are adapted from
+  that project (src/backend.cpp, src/ggml_graph.cpp, src/image.cpp).
+
+--------------------------------------------------------------------------------
+ggml
+  Repository: https://github.com/ggml-org/ggml
+  License: MIT License
+
+  ggml is included as a git clone under third_party/ggml.
+
+--------------------------------------------------------------------------------
+STB Libraries (stb_image.h, stb_image_write.h)
+  Repository: https://github.com/nothings/stb
+  License: Public Domain / MIT
+
+  Included under include/ for image loading and saving.

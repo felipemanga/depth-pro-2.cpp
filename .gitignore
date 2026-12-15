@@ -1,0 +1,7 @@
+build/
+build-*/
+*.gguf
+*.npz
+__pycache__/
+*.pyc
+.cache/

@@ -1,0 +1,13 @@
+[project]
+name = "depth-pro-2-tools"
+version = "0.1"
+description = "Model conversion tooling for depth-pro-2.cpp"
+requires-python = ">=3.11"
+dependencies = [
+  "torch>=2.7",
+  "numpy",
+  "gguf>=0.17",
+]
+
+[tool.uv]
+package = false
