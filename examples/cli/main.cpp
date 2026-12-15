@@ -5,6 +5,7 @@
 #include "image.hpp"
 #include "common.hpp"
 #include "turbo_lut.hpp"
+#include "ggml_graph.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -206,8 +207,13 @@ int main(int argc, char** argv) {
             DP2_LOG("Image not found: %s", image.c_str());
             return 1;
         }
-        return run_predict(model, image, out, focal, dump, threads,
-                           cmd == "bench", iters);
+        const int rc = run_predict(model, image, out, focal, dump, threads,
+                                   cmd == "bench", iters);
+        // Free the process-global Backend while the CUDA driver is still alive;
+        // otherwise its cudaFree during exit-time static destruction aborts with
+        // "driver shutting down" (GPU only; see tests/test_pipeline.cpp).
+        dp2::shutdown_backend();
+        return rc;
     }
 
     print_usage(argv[0]);

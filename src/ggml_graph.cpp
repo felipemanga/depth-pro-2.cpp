@@ -6,6 +6,7 @@
 #include "common.hpp"
 #include "ggml.h"
 #include <atomic>
+#include <cstdlib>
 #include <memory>
 #include <mutex>
 
@@ -30,6 +31,14 @@ Backend& global_backend() {
         const int n = g > 0 ? g : kDefaultThreads;
         g_backend = std::make_unique<Backend>(n);
         g_backend_threads = n;
+        // Free the Backend (and its CUDA buffers) before the driver unloads at
+        // exit. This is registered after the Backend ctor has initialized CUDA,
+        // so at exit it runs ahead of both the runtime's own teardown and the
+        // static g_backend destructor (LIFO). Without it, ~Backend's cudaFree
+        // during static destruction hits "driver shutting down" and aborts.
+        // GPU only; CPU has no cudaFree and is unaffected. Idempotent, so an
+        // explicit shutdown_backend() from a main() is harmless.
+        std::atexit(shutdown_backend);
     }
     const int g = g_num_threads.load(std::memory_order_relaxed);
     if (g > 0 && g != g_backend_threads) {

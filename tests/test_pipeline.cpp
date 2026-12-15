@@ -10,6 +10,7 @@
 
 #include "predict.hpp"
 #include "image.hpp"
+#include "ggml_graph.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -137,6 +138,19 @@ int main(int argc, char** argv) {
         if (!ok) ++failures;
     };
 
+    // Backend-aware tail tolerance. The CUDA backend runs F32 matmuls in TF32
+    // (ggml hardcodes CUBLAS_TF32_TENSOR_OP_MATH and the f32.tf32.tf32 MMA
+    // path), which inflates the relative-error tail several-fold over CPU fp32
+    // while leaving correlation and mean error essentially unchanged. Gate the
+    // p99.9 tail with a TF32-aware bound on GPU (about 2x the observed tail on
+    // the reference image) and the strict fp32 bound on CPU; corr and mean-rel
+    // keep the same tight bounds on both.
+    const std::string dev = net.device_name();
+    const bool on_gpu = dev != "cpu";
+    const double p999_thr = on_gpu ? 1.5e-1 : 2e-2;
+    std::printf("device: %s  (p99.9 tail gate %.1e, %s)\n",
+                dev.c_str(), p999_thr, on_gpu ? "TF32" : "fp32");
+
     // Focal length: the FOV regression is smooth; 0.5% keeps the test stable
     // against fp32 accumulation-order differences without hiding real errors.
     const double f_rel = std::fabs(pred.focallength_px - ref_fpx) / ref_fpx;
@@ -166,7 +180,7 @@ int main(int argc, char** argv) {
     std::snprintf(buf, sizeof(buf),
                   "corr %.6f, mean rel %.2e, p99.9 rel %.2e over %zu px",
                   si.corr, si.mean_rel, si.p999_rel, si.n);
-    check("inverse_depth", si.corr > 0.9999 && si.mean_rel < 2e-2 && si.p999_rel < 2e-2, buf);
+    check("inverse_depth", si.corr > 0.9999 && si.mean_rel < 2e-2 && si.p999_rel < p999_thr, buf);
 
     // depth = focal/(width*inverse_depth) is ill-conditioned at the near-zero
     // tail: a few huge-depth pixels dominate its variance, so its correlation
@@ -176,8 +190,15 @@ int main(int argc, char** argv) {
     std::snprintf(buf, sizeof(buf),
                   "mean rel %.2e, p99.9 rel %.2e over %zu px (corr %.3f, ungated)",
                   sd.mean_rel, sd.p999_rel, sd.n, sd.corr);
-    check("depth", sd.mean_rel < 2e-2 && sd.p999_rel < 2e-2, buf);
+    check("depth", sd.mean_rel < 2e-2 && sd.p999_rel < p999_thr, buf);
 
     std::printf("%s\n", failures ? "FAILED" : "All checks passed.");
-    return failures ? 1 : 0;
+    const int rc = failures ? 1 : 0;
+    // Free the process-global Backend (and its CUDA buffers) while the driver
+    // is still alive. Left to static destruction at exit, the CUDA driver may
+    // already be unloading, and the cudaFree inside ~Backend then aborts with
+    // "driver shutting down". CPU has no cudaFree and is unaffected; this only
+    // matters for the GPU backend.
+    dp2::shutdown_backend();
+    return rc;
 }
