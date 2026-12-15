@@ -160,14 +160,19 @@ ggml_tensor* fov_logits(ggml_context* ctx, ggml_tensor* x_img, const ModelLoader
 
     // Resize (bilinear, antialiased, PyTorch's default align_corners=False).
     ggml_tensor* img = interpolate_bilinear(ctx, x_img, geo.new_w, geo.new_h, true);
-    // Centre-crop frames wider than 16:9 on their long side.
+    // Centre-crop frames wider than 16:9 on their long side. img is
+    // [W, H, 3, 1]; the crop is a 3-D view so the channel axis survives (a
+    // 2-D view would drop it to ne[2]=1 and read only the first channel's
+    // bytes of each row, since the channel stride is nb[2], not nb[1]).
     if (geo.cropped) {
         if (geo.new_w > geo.new_h) {
-            img = ggml_cont(ctx, ggml_view_2d(ctx, img, geo.crop_w, geo.new_h,
-                                              img->nb[1], (size_t)geo.crop_off_w * img->nb[0]));
+            img = ggml_cont(ctx, ggml_view_3d(ctx, img, geo.crop_w, geo.new_h, 3,
+                                              img->nb[1], img->nb[2],
+                                              (size_t)geo.crop_off_w * img->nb[0]));
         } else {
-            img = ggml_cont(ctx, ggml_view_2d(ctx, img, geo.new_w, geo.crop_h,
-                                              img->nb[1], (size_t)geo.crop_off_h * img->nb[1]));
+            img = ggml_cont(ctx, ggml_view_3d(ctx, img, geo.new_w, geo.crop_h, 3,
+                                              img->nb[1], img->nb[2],
+                                              (size_t)geo.crop_off_h * img->nb[1]));
         }
     }
 
