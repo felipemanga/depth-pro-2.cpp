@@ -39,6 +39,7 @@ add_library(depth-pro-2 STATIC
     src/decoder.cpp
     src/fov.cpp
     src/predict.cpp
+    src/stream.cpp
 )
 target_include_directories(depth-pro-2 PUBLIC include PRIVATE src)
 target_link_libraries(depth-pro-2 PUBLIC ggml)
@@ -76,3 +77,6 @@ target_link_libraries(state_probe PRIVATE depth-pro-2)
 
 add_executable(dump_predict tools/dump_predict.cpp)
 target_link_libraries(dump_predict PRIVATE depth-pro-2)
+
+add_executable(dump_video tools/dump_video.cpp)
+target_link_libraries(dump_video PRIVATE depth-pro-2)
