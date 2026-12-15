@@ -203,8 +203,10 @@ ggml_tensor* fov_logits(ggml_context* ctx, ggml_tensor* x_img, const ModelLoader
     const int64_t dim = (int64_t)cfg.fov_dim;
     ggml_tensor* normed = nullptr;
     for (int64_t i = 0; i < n_taps; ++i) {
+        // Tap i occupies columns [i*embed, (i+1)*embed) of the feature axis,
+        // whose stride is nb[1]; the offset must skip i*embed *columns*.
         ggml_tensor* tap = ggml_view_2d(ctx, tapped, seq_f, embed, tapped->nb[1],
-                                        (size_t)i * embed * tapped->nb[0]);
+                                        (size_t)i * embed * tapped->nb[1]);
         ggml_tensor* t = layer_norm(ctx, tap,
             clone_weight(ctx, ml, ("fov.head.tap_norms." + std::to_string(i) + ".weight").c_str()),
             clone_weight(ctx, ml, ("fov.head.tap_norms." + std::to_string(i) + ".bias").c_str()),
