@@ -115,6 +115,10 @@ ggml_tensor* eva_block(ggml_context* ctx, ggml_tensor* x, const ModelLoader& ml,
 
     const float scale = 1.0f / std::sqrt((float)hd);
     ggml_tensor* attn = ggml_flash_attn_ext(ctx, q_fa, k_fa, v_fa, nullptr, scale, 0.0f, 0.0f);
+    // Force fp32 score accumulation. Backends like Vulkan default to fp16
+    // accumulation for flash attention, which overflows (saturating at the
+    // fp16 min) on this model's large attention scores.
+    ggml_prec_set_acc(attn, GGML_PREC_F32);
 
     // res: [hd, heads, seq, 1] -> [seq, embed]
     ggml_tensor* attn_flat = ggml_reshape_2d(ctx, attn, embed, seq);
